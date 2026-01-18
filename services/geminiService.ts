@@ -1,22 +1,24 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { VerificationResult } from "../types";
+import { VerificationResult } from "../types.ts";
 
 export class GeminiService {
-  private ai: GoogleGenAI;
-
-  constructor() {
-    this.ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
-  }
-
   async verifyNews(text: string): Promise<VerificationResult> {
     try {
-      const response = await this.ai.models.generateContent({
+      // Create instance right before use to avoid global process reference errors on load
+      const apiKey = typeof process !== 'undefined' ? process.env.API_KEY : '';
+      const ai = new GoogleGenAI({ apiKey: apiKey || '' });
+      
+      const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: `
-          Analyze the following news text using a hybrid approach:
-          1. BERT-inspired Linguistic Analysis: Examine semantic structure, clickbait patterns, and stylistic markers common in fake news.
-          2. Real-time Fact Checking: Use the integrated Google Search tool to verify claims against current events and credible sources.
+          Analyze the following news text for authenticity. 
+          
+          URGENT: Use Google Search to check the most recent information available (today's date and recent hours) to ensure real-time accuracy.
+          
+          HYBRID ANALYSIS METHOD:
+          1. BERT-style Linguistic Fingerprinting: Check for structural markers of misinformation (sensationalism, emotive language, logical fallacies).
+          2. Real-time Grounding: Cross-reference claims with current credible news outlets via Google Search.
 
           NEWS TEXT TO ANALYZE:
           "${text}"
@@ -25,7 +27,7 @@ export class GeminiService {
           {
             "verdict": "REAL" | "FAKE" | "UNVERIFIED" | "MISLEADING",
             "confidence": number (0-100),
-            "explanation": "Brief explanation of why this verdict was reached, mentioning linguistic markers and search results."
+            "explanation": "Brief explanation citing specific sources or linguistic patterns."
           }
         `,
         config: {

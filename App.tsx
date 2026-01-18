@@ -1,8 +1,8 @@
 
 import React, { useState } from 'react';
-import { TruthScanUI } from './components/TruthScanUI';
-import { VerificationResult, LoadingState } from './types';
-import { geminiService } from './services/geminiService';
+import { TruthScanUI } from './components/TruthScanUI.tsx';
+import { VerificationResult, LoadingState } from './types.ts';
+import { geminiService } from './services/geminiService.ts';
 
 const App: React.FC = () => {
   const [inputText, setInputText] = useState('');
