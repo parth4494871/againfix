@@ -5,53 +5,51 @@ import { VerificationResult } from "../types.ts";
 export class GeminiService {
   async verifyNews(text: string): Promise<VerificationResult> {
     try {
-      // Safely access process.env to avoid ReferenceErrors in browser
-      const env = (typeof process !== 'undefined' ? process.env : (window as any).process?.env) || {};
-      const apiKey = env.API_KEY;
+      // Access the key. In these environments, process.env.API_KEY is usually 
+      // injected by the build tool or provided globally.
+      const apiKey = (typeof process !== 'undefined' ? process.env?.API_KEY : undefined) || (window as any).process?.env?.API_KEY;
       
       if (!apiKey) {
-        throw new Error("API_KEY is not configured in environment variables. Please check your Vercel settings.");
+        throw new Error("API_KEY is missing. Ensure you have added it to Vercel Environment Variables and re-deployed.");
       }
 
+      // Initialize with the mandatory named parameter
       const ai = new GoogleGenAI({ apiKey });
       
-      // We use gemini-3-flash-preview for the best balance of speed and grounding.
-      // Note: When using googleSearch, it's safer to request text and extract the verdict manually
-      // because search citations can sometimes interfere with strict JSON schemas.
+      // Use gemini-3-flash-preview for high-speed, grounded analysis
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: `
-          Analyze the following news text for authenticity using a hybrid BERT + Real-time Search approach.
+          HYBRID ANALYSIS REQUEST:
+          1. BERT-STYLE ANALYSIS: Evaluate the linguistic patterns of the input below. Look for sensationalism, biased syntax, and emotional manipulation typical of misinformation.
+          2. REAL-TIME SEARCH: Cross-reference the core claims with current news reports (post-2021).
           
-          STEP 1: Perform linguistic analysis (BERT style) looking for clickbait, sensationalism, and bias.
-          STEP 2: Use Google Search to find the latest facts about this claim to bridge the pre-2021 knowledge gap.
-          
-          NEWS INPUT: "${text}"
+          INPUT TEXT: "${text}"
 
-          Provide your analysis in this format:
-          VERDICT: [REAL/FAKE/MISLEADING/UNVERIFIED]
-          CONFIDENCE: [0-100]
-          EXPLANATION: [Your detailed reasoning citing linguistic markers and search results]
+          RESPONSE FORMAT (REQUIRED):
+          VERDICT: [REAL | FAKE | MISLEADING | UNVERIFIED]
+          CONFIDENCE: [Score 0-100]
+          REASONING: [Explain why BERT patterns and search findings lead to this conclusion]
         `,
         config: {
           tools: [{ googleSearch: {} }],
-          // Not using responseMimeType: "application/json" here to ensure 
-          // search grounding metadata is returned correctly without conflicts.
+          // NOTE: Per instructions, we do not use responseMimeType: "application/json" 
+          // when using googleSearch to avoid formatting conflicts.
         },
       });
 
-      const fullText = response.text || "";
+      const output = response.text || "";
       
-      // Manually extract fields from the formatted text response
-      const verdictMatch = fullText.match(/VERDICT:\s*(REAL|FAKE|MISLEADING|UNVERIFIED)/i);
-      const confidenceMatch = fullText.match(/CONFIDENCE:\s*(\d+)/i);
-      const explanationMatch = fullText.match(/EXPLANATION:\s*([\s\S]*)/i);
+      // Extraction logic using Regex to handle potential grounded text responses
+      const verdictMatch = output.match(/VERDICT:\s*(REAL|FAKE|MISLEADING|UNVERIFIED)/i);
+      const confidenceMatch = output.match(/CONFIDENCE:\s*(\d+)/i);
+      const reasoningMatch = output.match(/REASONING:\s*([\s\S]*)/i);
 
       const verdict = (verdictMatch ? verdictMatch[1].toUpperCase() : 'UNVERIFIED') as any;
-      const confidence = confidenceMatch ? parseInt(confidenceMatch[1], 10) : 70;
-      const explanation = explanationMatch ? explanationMatch[1].trim() : fullText;
+      const confidence = confidenceMatch ? parseInt(confidenceMatch[1], 10) : 50;
+      const explanation = reasoningMatch ? reasoningMatch[1].trim() : output;
 
-      // Extract grounding sources
+      // Extract URLs from grounding metadata for the UI
       const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
       const sources = groundingChunks
         .filter((chunk: any) => chunk.web)
@@ -68,9 +66,12 @@ export class GeminiService {
         analysisTime: new Date().toLocaleTimeString()
       };
     } catch (error: any) {
-      console.error("News Verification Error:", error);
-      // Propagate the specific error message for better debugging
-      throw new Error(error.message || "Unknown error during news analysis");
+      console.error("Gemini Service Error:", error);
+      // If the error is a 403, it's usually an API Key issue
+      if (error.message?.includes('403') || error.message?.includes('API_KEY')) {
+        throw new Error("Authentication Failed: The API key provided is either invalid or not authorized for Search Grounding.");
+      }
+      throw new Error(error.message || "The engine encountered an issue while analyzing the data.");
     }
   }
 }

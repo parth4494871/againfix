@@ -22,9 +22,8 @@ const App: React.FC = () => {
       setResult(verificationResult);
       setLoadingState(LoadingState.COMPLETED);
     } catch (err: any) {
-      console.error("Verification failed:", err);
-      // Display the actual error message to help the user debug environment issues
-      setError(err.message || 'An unexpected error occurred. Please try again later.');
+      console.error("Verification error in App component:", err);
+      setError(err.message || 'An unexpected error occurred during verification.');
       setLoadingState(LoadingState.ERROR);
     }
   };
@@ -40,9 +39,14 @@ const App: React.FC = () => {
         error={error}
       />
       
-      {/* Footer Decoration */}
-      <footer className="fixed bottom-0 left-0 right-0 p-4 text-center text-xs text-slate-500 border-t border-slate-800 bg-[#0d1117]/80 backdrop-blur-sm">
-        TruthScan v2.5 • Hybrid BERT-Gemini Engine • Search Grounding Enabled
+      <footer className="fixed bottom-0 left-0 right-0 p-3 text-center text-[10px] text-slate-600 border-t border-slate-800 bg-[#0d1117]/90 backdrop-blur-md z-50">
+        <div className="max-w-4xl mx-auto flex justify-between items-center">
+          <span>BERT + Search Grounding v2.6</span>
+          <div className="flex gap-4">
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-green-500"></span> Engine Ready</span>
+            <span className="text-slate-500">Built for News Integrity</span>
+          </div>
+        </div>
       </footer>
     </div>
   );
