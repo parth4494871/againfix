@@ -1,0 +1,5 @@
+{
+  "name": "TruthScan - AI Fake News Detection",
+  "description": "A sophisticated news verification system that combines BERT-based linguistic analysis with real-time Google Search grounding to detect misinformation and fake news.",
+  "requestFramePermissions": []
+}
