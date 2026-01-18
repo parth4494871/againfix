@@ -5,29 +5,35 @@ import { VerificationResult } from "../types.ts";
 export class GeminiService {
   async verifyNews(text: string): Promise<VerificationResult> {
     try {
-      // Create instance right before use to avoid global process reference errors on load
-      const apiKey = typeof process !== 'undefined' ? process.env.API_KEY : '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || '' });
+      // Obtain the key directly from the environment as required
+      const apiKey = process.env.API_KEY;
       
+      if (!apiKey) {
+        console.error("API_KEY is missing from environment variables.");
+        throw new Error("API configuration error");
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+      
+      // Using gemini-3-flash-preview for fast, real-time news analysis
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: `
-          Analyze the following news text for authenticity. 
+          TASK: Act as a high-precision Fake News Detector using a Hybrid Analysis approach.
           
-          URGENT: Use Google Search to check the most recent information available (today's date and recent hours) to ensure real-time accuracy.
+          CONTEXT: You are simulating a system that combines BERT (Bidirectional Encoder Representations from Transformers) linguistic patterns with Real-Time Web Grounding. 
           
-          HYBRID ANALYSIS METHOD:
-          1. BERT-style Linguistic Fingerprinting: Check for structural markers of misinformation (sensationalism, emotive language, logical fallacies).
-          2. Real-time Grounding: Cross-reference claims with current credible news outlets via Google Search.
+          ANALYSIS STEPS:
+          1. BERT-Linguistic Fingerprinting: Identify semantic features common in misinformation (e.g., specific bias patterns, sensationalist syntax, emotive grounding).
+          2. Real-Time Verification: Use the googleSearch tool to find the LATEST reports on this topic (today's news).
+          
+          INPUT TEXT: "${text}"
 
-          NEWS TEXT TO ANALYZE:
-          "${text}"
-
-          Respond ONLY in the following JSON format:
+          Respond ONLY in JSON format:
           {
             "verdict": "REAL" | "FAKE" | "UNVERIFIED" | "MISLEADING",
             "confidence": number (0-100),
-            "explanation": "Brief explanation citing specific sources or linguistic patterns."
+            "explanation": "Briefly state the BERT-style linguistic findings and cross-referenced search evidence."
           }
         `,
         config: {
@@ -47,7 +53,7 @@ export class GeminiService {
 
       const data = JSON.parse(response.text || '{}');
       
-      // Extract grounding sources from search chunks
+      // Extract grounding sources for transparency
       const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
       const sources = groundingChunks
         .filter((chunk: any) => chunk.web)
@@ -62,7 +68,7 @@ export class GeminiService {
         analysisTime: new Date().toLocaleTimeString()
       };
     } catch (error) {
-      console.error("Verification failed:", error);
+      console.error("News Verification Error:", error);
       throw error;
     }
   }
