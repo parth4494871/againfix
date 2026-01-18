@@ -22,8 +22,9 @@ const App: React.FC = () => {
       setResult(verificationResult);
       setLoadingState(LoadingState.COMPLETED);
     } catch (err: any) {
-      console.error(err);
-      setError('Failed to analyze the news. Please try again later.');
+      console.error("Verification failed:", err);
+      // Display the actual error message to help the user debug environment issues
+      setError(err.message || 'An unexpected error occurred. Please try again later.');
       setLoadingState(LoadingState.ERROR);
     }
   };
@@ -41,7 +42,7 @@ const App: React.FC = () => {
       
       {/* Footer Decoration */}
       <footer className="fixed bottom-0 left-0 right-0 p-4 text-center text-xs text-slate-500 border-t border-slate-800 bg-[#0d1117]/80 backdrop-blur-sm">
-        TruthScan v2.0 • Hybrid BERT-Gemini Engine • Real-time Grounding Enabled
+        TruthScan v2.5 • Hybrid BERT-Gemini Engine • Search Grounding Enabled
       </footer>
     </div>
   );
